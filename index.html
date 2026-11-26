@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="CryptoConverter">
+    <title>CryptoConverter</title>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        html, body { height: 100%; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #000000;
+            margin: 0;
+            padding: 16px;
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-image: radial-gradient(circle at 50% 0%, rgba(140, 0, 0, 0.16) 0%, transparent 60%);
+            background-repeat: no-repeat;
+        }
+
+        .card {
+            background: #0a0a0a;
+            border: 1.5px solid #b30000;
+            border-radius: 18px;
+            padding: 20px;
+            width: 100%;
+            max-width: 480px;
+            position: relative;
+            overflow: hidden;
+            box-shadow:
+                0 0 18px rgba(179, 0, 0, 0.45),
+                0 0 40px rgba(179, 0, 0, 0.15),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        /* metallischer Glanzstreifen, der über den Rahmen läuft */
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 120px;
+            background: linear-gradient(105deg,
+                transparent 40%,
+                rgba(255, 255, 255, 0.10) 47%,
+                rgba(255, 255, 255, 0.22) 50%,
+                rgba(255, 255, 255, 0.10) 53%,
+                transparent 60%);
+            pointer-events: none;
+        }
+
+        .brand {
+            text-align: center;
+            margin: 0 0 10px 0;
+            position: relative;
+        }
+
+        /* Schrift exakt eingefasst + Metallglanz */
+        h1 {
+            display: inline-block;
+            font-size: 24px;
+            margin: 0;
+            letter-spacing: 0.5px;
+            padding: 2px 4px;
+            /* Metallischer Verlauf, der auf die Schrift selbst wirkt */
+            background: linear-gradient(180deg,
+                #ffffff 0%,
+                #b0b0b0 35%,
+                #ffffff 50%,
+                #8a8a8a 65%,
+                #ffffff 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            /* feine Linie direkt an der Schriftkontur */
+            -webkit-text-stroke: 0.6px #b30000;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+        }
+
+        h1 .red {
+            background: linear-gradient(180deg,
+                #ff6b6b 0%,
+                #b30000 35%,
+                #ff4d4d 50%,
+                #7a0000 65%,
+                #ff5c5c 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            -webkit-text-stroke: 0.6px #ffffff;
+        }
+
+        .byline {
+            font-size: 11px;
+            color: #777777;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-top: 8px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            color: #999999;
+            margin-bottom: 5px;
+            margin-top: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 13px;
+            font-size: 16px;
+            border: 1px solid #2a2a2a;
+            border-radius: 11px;
+            background: #141414;
+            color: #ffffff;
+            -webkit-appearance: none;
+            appearance: none;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        select:focus, input:focus {
+            border-color: #b30000;
+            box-shadow: 0 0 0 3px rgba(140, 0, 0, 0.25);
+        }
+
+        select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23b30000' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 13px center;
+            padding-right: 36px;
+        }
+
+        optgroup { color: #999999; background: #141414; }
+        option { color: #ffffff; background: #141414; }
+
+        button {
+            width: 100%;
+            padding: 17px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #ffffff;
+            background: linear-gradient(180deg, #a30000, #6e0000);
+            border: none;
+            border-radius: 13px;
+            margin-top: 22px;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            box-shadow: 0 0 20px rgba(140, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            transition: transform 0.1s, box-shadow 0.2s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+            box-shadow: 0 0 10px rgba(140, 0, 0, 0.4);
+        }
+
+        button:disabled {
+            background: #333333;
+            box-shadow: none;
+            color: #888888;
+        }
+
+        .result {
+            margin-top: 22px;
+            padding: 18px;
+            background: #0f0f0f;
+            border: 1px solid #2a2a2a;
+            border-radius: 13px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: 700;
+            min-height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            word-break: break-all;
+            color: #ffffff;
+            box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.6);
+        }
+
+        .result .accent { color: #b30000; }
+
+        .error { color: #ff8080; font-size: 14px; font-weight: 400; }
+        .loading { color: #777777; font-size: 14px; font-weight: 400; }
+
+        .note {
+            font-size: 11px;
+            color: #555555;
+            text-align: center;
+            margin-top: 18px;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="brand">
+            <h1>Crypto<span class="red">Converter</span></h1>
+            <div class="byline">by Zyggi</div>
+        </div>
+
+        <label>Menge</label>
+        <input type="number" id="amount" value="1" min="0" step="any" inputmode="decimal">
+
+        <label>Von (Krypto)</label>
+        <select id="fromCrypto">
+            <option value="bitcoin">Bitcoin (BTC)</option>
+            <option value="ethereum">Ethereum (ETH)</option>
+            <option value="tether">Tether (USDT)</option>
+            <option value="binancecoin">BNB</option>
+            <option value="solana">Solana (SOL)</option>
+            <option value="usd-coin">USD Coin (USDC)</option>
+            <option value="ripple">XRP</option>
+            <option value="dogecoin">Dogecoin (DOGE)</option>
+            <option value="cardano">Cardano (ADA)</option>
+            <option value="tron">TRON (TRX)</option>
+            <option value="avalanche-2">Avalanche (AVAX)</option>
+            <option value="chainlink">Chainlink (LINK)</option>
+            <option value="polkadot">Polkadot (DOT)</option>
+            <option value="matic-network">Polygon (MATIC)</option>
+            <option value="litecoin">Litecoin (LTC)</option>
+            <option value="uniswap">Uniswap (UNI)</option>
+            <option value="bitcoin-cash">Bitcoin Cash (BCH)</option>
+            <option value="stellar">Stellar (XLM)</option>
+            <option value="near">NEAR Protocol</option>
+            <option value="aptos">Aptos (APT)</option>
+        </select>
+
+        <label>Nach (Fiat oder Krypto)</label>
+        <select id="toCurrency">
+            <optgroup label="Fiat">
+                <option value="usd">USD – US-Dollar</option>
+                <option value="eur">EUR – Euro</option>
+                <option value="gbp">GBP – Britisches Pfund</option>
+                <option value="jpy">JPY – Japanischer Yen</option>
+                <option value="chf">CHF – Schweizer Franken</option>
+                <option value="cny">CNY – Chinesischer Yuan</option>
+            </optgroup>
+            <optgroup label="Krypto">
+                <option value="bitcoin">Bitcoin (BTC)</option>
+                <option value="ethereum">Ethereum (ETH)</option>
+                <option value="tether">Tether (USDT)</option>
+                <option value="binancecoin">BNB</option>
+                <option value="solana">Solana (SOL)</option>
+                <option value="usd-coin">USD Coin (USDC)</option>
+                <option value="ripple">XRP</option>
+                <option value="dogecoin">Dogecoin (DOGE)</option>
+                <option value="cardano">Cardano (ADA)</option>
+                <option value="tron">TRON (TRX)</option>
+                <option value="avalanche-2">Avalanche (AVAX)</option>
+                <option value="chainlink">Chainlink (LINK)</option>
+                <option value="polkadot">Polkadot (DOT)</option>
+                <option value="matic-network">Polygon (MATIC)</option>
+                <option value="litecoin">Litecoin (LTC)</option>
+                <option value="uniswap">Uniswap (UNI)</option>
+                <option value="bitcoin-cash">Bitcoin Cash (BCH)</option>
+                <option value="stellar">Stellar (XLM)</option>
+                <option value="near">NEAR Protocol</option>
+                <option value="aptos">Aptos (APT)</option>
+            </optgroup>
+        </select>
+
+        <button id="convertBtn" onclick="convert()">UMRECHNEN</button>
+
+        <div class="result" id="result">–</div>
+        <p class="note">Daten von CoinGecko · Nur für den persönlichen Gebrauch</p>
+    </div>
+
+    <script>
+        async function convert() {
+            const amount = parseFloat(document.getElementById('amount').value);
+            const from = document.getElementById('fromCrypto').value;
+            const to = document.getElementById('toCurrency').value;
+            const resultEl = document.getElementById('result');
+            const btn = document.getElementById('convertBtn');
+
+            if (isNaN(amount) || amount < 0) {
+                resultEl.innerHTML = '<span class="error">Bitte eine gültige Menge eingeben.</span>';
+                return;
+            }
+
+            btn.disabled = true;
+            resultEl.innerHTML = '<span class="loading">Lade Kurs…</span>';
+
+            try {
+                const url = `https://api.coingecko.com/api/v3/simple/price?ids=${from}&vs_currencies=${to}`;
+                const res = await fetch(url);
+
+                if (!res.ok) {
+                    throw new Error('API-Fehler: ' + res.status);
+                }
+
+                const data = await res.json();
+
+                if (!data[from] || data[from][to] === undefined) {
+                    throw new Error('Kein Kurs für dieses Paar verfügbar.');
+                }
+
+                const rate = data[from][to];
+                const converted = amount * rate;
+
+                let formatted;
+                if (converted < 0.01) {
+                    formatted = converted.toFixed(8);
+                } else if (converted < 1) {
+                    formatted = converted.toFixed(6);
+                } else if (converted < 1000) {
+                    formatted = converted.toFixed(4);
+                } else {
+                    formatted = converted.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                }
+
+                const toLabel = document.getElementById('toCurrency').selectedOptions[0].text.split(' – ')[0];
+                resultEl.innerHTML = `${amount} ${from.toUpperCase()} ≈ <span class="accent">${formatted} ${toLabel}</span>`;
+
+            } catch (err) {
+                resultEl.innerHTML = `<span class="error">${err.message}</span>`;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
