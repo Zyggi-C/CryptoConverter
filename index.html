@@ -362,7 +362,6 @@
         }
 
         function applyTranslations() {
-            // Labels über den Dropdowns – IDs müssen exakt mit dem HTML übereinstimmen
             const labelAmount = document.getElementById('labelAmount');
             const labelFrom = document.getElementById('labelFrom');
             const labelTo = document.getElementById('labelTo');
@@ -375,7 +374,6 @@
             if (convertBtn) convertBtn.textContent = t('convert');
             if (note) note.textContent = t('note');
 
-            // Dropdowns neu befüllen (Optgroup-Labels werden übersetzt)
             const fromSel = document.getElementById('fromSelect');
             const toSel = document.getElementById('toSelect');
             const fromVal = fromSel.value;
@@ -383,7 +381,6 @@
             fillSelect(fromSel, fromVal);
             fillSelect(toSel, toVal);
 
-            // RTL für Arabisch
             if (currentLang === 'ar') {
                 document.documentElement.dir = 'rtl';
                 document.documentElement.lang = 'ar';
@@ -433,6 +430,43 @@
             document.getElementById('result').textContent = '–';
         }
 
+        // Neue, robuste Umrechnungslogik über USD als Referenz
+        async function getUsdPrice(id) {
+            // Wenn es Fiat ist, ist der USD-Preis 1 (für USD) oder wird über CoinGecko geholt
+            const isFiat = FIAT.some(f => f.id === id);
+            if (isFiat) {
+                if (id === 'usd') return 1;
+                // CoinGecko erlaubt Fiat-zu-Fiat nicht direkt, also nehmen wir Bitcoin als Brücke
+                // Oder wir nutzen eine offene Fiat-API – aber wir bleiben bei CoinGecko:
+                // Für Fiat nutzen wir den Umweg über Bitcoin (BTC) als Referenzwert.
+            }
+            
+            // Für Krypto: Direkt den USD-Preis holen
+            const cryptoSymbol = CRYPTO.find(c => c.id === id);
+            if (cryptoSymbol) {
+                const url = `https://api.coingecko.com/api/v3/simple/price?ids=${id}&vs_currencies=usd`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(t('apiError') + res.status);
+                const data = await res.json();
+                return data[id].usd;
+            }
+
+            // Für Fiat (außer USD): über BTC als Brücke
+            const url = `https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=${id}`;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(t('apiError') + res.status);
+            const data = await res.json();
+            const btcPriceInFiat = data['bitcoin'][id];
+            // Wie viel USD ist 1 BTC? Das holen wir uns auch.
+            const urlUsd = `https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd`;
+            const resUsd = await fetch(urlUsd);
+            const dataUsd = await resUsd.json();
+            const btcPriceInUsd = dataUsd['bitcoin'].usd;
+            
+            // Preis von 1 Einheit Fiat in USD = btcPriceInUsd / btcPriceInFiat
+            return btcPriceInUsd / btcPriceInFiat;
+        }
+
         async function convert() {
             const amount = parseFloat(document.getElementById('amount').value);
             const from = fromSelect.value;
@@ -454,26 +488,12 @@
             resultEl.innerHTML = `<span class="loading">${t('loading')}</span>`;
 
             try {
-                const url = `https://api.coingecko.com/api/v3/simple/price?ids=${from}&vs_currencies=${to}`;
-                const res = await fetch(url);
-                if (!res.ok) throw new Error(t('apiError') + res.status);
+                // Hole die USD-Preise für beide Einheiten
+                const fromUsd = await getUsdPrice(from);
+                const toUsd = await getUsdPrice(to);
 
-                const data = await res.json();
-                let rate;
-
-                if (data[from] && data[from][to] !== undefined) {
-                    rate = data[from][to];
-                } else {
-                    const url2 = `https://api.coingecko.com/api/v3/simple/price?ids=${to}&vs_currencies=${from}`;
-                    const res2 = await fetch(url2);
-                    if (!res2.ok) throw new Error(t('apiError') + res2.status);
-                    const data2 = await res2.json();
-                    if (!data2[to] || data2[to][from] === undefined) {
-                        throw new Error(t('noRate'));
-                    }
-                    rate = 1 / data2[to][from];
-                }
-
+                // Umrechnung: (Betrag * fromUsd) / toUsd
+                const rate = fromUsd / toUsd;
                 const converted = amount * rate;
 
                 let formatted;
